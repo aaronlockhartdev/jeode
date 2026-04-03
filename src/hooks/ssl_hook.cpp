@@ -33,15 +33,12 @@ static std::string hex_dump(const void *data, int len) {
 
 static int __cdecl hooked_SSL_read(void *ssl, void *buf, int num) {
 	int ret = g_orig_SSL_read(ssl, buf, num);
-	// if (ret > 0)
-	// spdlog::debug("[ssl_hook] SSL_read ssl={} len={} data=[{}]", ssl, ret, shex_dump(buf, ret));
+	if (ret > 0) spdlog::debug("[ssl_hook] SSL_read ssl={} len={} data=[{}]", ssl, ret, hex_dump(buf, ret));
 	return ret;
 }
 
 static int __cdecl hooked_SSL_write(void *ssl, const void *buf, int num) {
-	// if (num > 0)
-	//   spdlog::debug("[ssl_hook] SSL_write ssl={} len={} data=[{}]", ssl, num, shex_dump(buf,
-	//   num));
+	if (num > 0) spdlog::debug("[ssl_hook] SSL_write ssl={} len={} data=[{}]", ssl, num, hex_dump(buf, num));
 	return g_orig_SSL_write(ssl, buf, num);
 }
 
@@ -52,12 +49,12 @@ static bool install_hook(void *target, void *detour, void **original, const char
 	}
 	MH_STATUS s = MH_CreateHook(target, detour, original);
 	if (s != MH_OK) {
-		// spdlog::debug("[ssl_hook] MH_CreateHook({}): {}", name, MH_StatusToString(s));
+		spdlog::debug("[ssl_hook] MH_CreateHook({}): {}", name, MH_StatusToString(s));
 		return false;
 	}
 	s = MH_EnableHook(target);
 	if (s != MH_OK) {
-		// spdlog::debug("[ssl_hook] MH_EnableHook({}): {}", name, MH_StatusToString(s));
+		spdlog::debug("[ssl_hook] MH_EnableHook({}): {}", name, MH_StatusToString(s));
 		return false;
 	}
 	return true;
@@ -68,7 +65,7 @@ bool ssl_hook_install() {
 	if (!hSSL) {
 		hSSL = LoadLibraryA("libssl-3.dll");
 		if (!hSSL) {
-			// spdlog::debug("[ssl_hook] libssl-3.dll not found");
+			spdlog::debug("[ssl_hook] libssl-3.dll not found");
 			return false;
 		}
 	}
@@ -76,7 +73,7 @@ bool ssl_hook_install() {
 	g_pSSL_read = reinterpret_cast<void *>(GetProcAddress(hSSL, "SSL_read"));
 	g_pSSL_write = reinterpret_cast<void *>(GetProcAddress(hSSL, "SSL_write"));
 
-	// spdlog::debug("[ssl_hook] SSL_read @ {}, SSL_write @ {}", g_pSSL_read, g_pSSL_write);
+	spdlog::debug("[ssl_hook] SSL_read @ {}, SSL_write @ {}", g_pSSL_read, g_pSSL_write);
 
 	bool ok = true;
 	if (g_pSSL_read)
@@ -86,7 +83,7 @@ bool ssl_hook_install() {
 		ok &= install_hook(g_pSSL_write, reinterpret_cast<void *>(&hooked_SSL_write),
 						   reinterpret_cast<void **>(&g_orig_SSL_write), "SSL_write");
 
-	// spdlog::debug("[ssl_hook] hooks installed");
+	spdlog::debug("[ssl_hook] hooks installed");
 	return ok;
 }
 
