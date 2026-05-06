@@ -48,6 +48,7 @@ add_library(jeode SHARED
     hooks/file_hook.cpp
     hooks/scheduler_hook.cpp
     hooks/egl_hook.cpp
+    hooks/ssl_hook.cpp
     loader/schema.cpp
     loader/mod.cpp
     loader/mod_loader.cpp
